@@ -6,6 +6,7 @@ Pull requests, clean-room wire-protocol documentation, and UI refinements are we
 
 - `Bluetooth/` — Win32 Bluetooth Classic discovery (`bthprops.cpl`) and Winsock `AF_BTH` RFCOMM socket client.
 - `Protocol/` — OPOv1 `0xAA` LEB128 wire framer (`OpoWire.cs`), builders/decoders (`OpoCodec.cs`), and device capability models (`BudsModels.cs`).
+- `Audio/` — Windows WASAPI per-app `IChannelAudioVolume` Ear Splitter (`PerAppAudioSplitter.cs`).
 - `Services/` — Persistent session management, OTA `0x03xx` guardrail (`BudsSessionService.cs`), and release update checker (`UpdateService.cs`).
 - `Desktop/` — Windows system tray quick controls, single-instance lock, and self-uninstaller (`DesktopTrayApp.cs`).
 - `wwwroot/` — Real-time Liquid Glass UI + Three.js 3D studio served over localhost HTTP/WebSocket.

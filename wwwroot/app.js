@@ -2,12 +2,13 @@ import { createBuds3DStage } from '/buds3d.js';
 
 (() => {
   const RING_CIRCUMFERENCE = 207.35;
-  const DEFAULT_ORDER = ['stage', 'telemetry', 'anc', 'eq', 'gestures', 'features'];
+  const DEFAULT_ORDER = ['stage', 'telemetry', 'anc', 'eq', 'splitter', 'gestures', 'features'];
   const WIDGET_LABELS = {
     stage: 'Earbuds Live Motion Stage (120fps)',
     telemetry: 'Power & Wear Telemetry',
     anc: 'Noise Control (ANC)',
     eq: 'Audio & Equalizer Studio',
+    splitter: 'Per-App Ear Splitter (L / R)',
     gestures: 'Touch Controls',
     features: 'Features & Dual Connection'
   };
@@ -68,6 +69,7 @@ import { createBuds3DStage } from '/buds3d.js';
           ? parsed.order.filter(id => id !== 'lab')
           : [...DEFAULT_ORDER];
         if (!order.includes('stage')) order.unshift('stage');
+        if (!order.includes('splitter')) order.push('splitter');
         const migratedStyle = parsed.animStyle === 'oneplus' ? 'liquid' : (parsed.animStyle || base.animStyle);
         const cursorPref = parsed.customCursor ?? parsed.oneplusCursor ?? true;
         return { ...base, ...parsed, v: 3, customCursor: cursorPref, animStyle: migratedStyle, order };
@@ -590,6 +592,104 @@ import { createBuds3DStage } from '/buds3d.js';
     });
   }
 
+  async function loadAudioSessions(quiet = true) {
+    try {
+      const res = await fetch('/api/audio/sessions');
+      if (!res.ok) return;
+      const data = await res.json();
+      renderAudioSessions(data);
+    } catch (err) {
+      if (!quiet) toast(err.message, true);
+    }
+  }
+
+  function renderAudioSessions(resp) {
+    if (!resp) return;
+    if ($('audioEndpointBadge')) $('audioEndpointBadge').textContent = resp.deviceName || 'Default Output';
+
+    const leftLane = $('earLeftApps');
+    const bothLane = $('earBothApps');
+    const rightLane = $('earRightApps');
+    const listHost = $('audioSessionsList');
+    if (!leftLane || !bothLane || !rightLane || !listHost) return;
+
+    const sessions = resp.sessions || [];
+    const fillLane = (el, items, emptyText) => {
+      el.innerHTML = '';
+      if (items.length === 0) {
+        el.innerHTML = `<span class="micro-note">${escapeHtml(emptyText)}</span>`;
+        return;
+      }
+      items.forEach(s => {
+        const chip = document.createElement('span');
+        chip.className = 'ear-chip';
+        chip.textContent = s.displayTitle;
+        el.appendChild(chip);
+      });
+    };
+
+    fillLane(leftLane, sessions.filter(s => s.channelMode === 'left'), 'None routed Left');
+    fillLane(bothLane, sessions.filter(s => s.channelMode === 'both'), 'None in Stereo');
+    fillLane(rightLane, sessions.filter(s => s.channelMode === 'right'), 'None routed Right');
+
+    listHost.innerHTML = '';
+    if (!resp.supported) {
+      listHost.innerHTML = `<div class="micro-note">${escapeHtml(resp.error || 'Windows audio session mixer unavailable.')}</div>`;
+      return;
+    }
+    if (sessions.length === 0) {
+      listHost.innerHTML = '<div class="micro-note">No active audio apps detected yet. Start playing audio in Edge, Chrome, Spotify, VLC, or scrcpy, then click Refresh Apps.</div>';
+      return;
+    }
+
+    sessions.forEach(s => {
+      const row = document.createElement('div');
+      row.className = 'splitter-row';
+
+      const info = document.createElement('div');
+      info.className = 'splitter-app-info';
+      const stCls = s.state === 'Active' ? 'on' : 'off';
+      info.innerHTML = `
+        <div class="splitter-app-name">${escapeHtml(s.displayTitle)}</div>
+        <div class="splitter-app-meta">
+          <span class="paired-status ${stCls}">${escapeHtml(s.state)}</span>
+          <span class="mono">${escapeHtml(s.processName)} &middot; L:${Math.round((s.leftVolume ?? 1) * 100)}% R:${Math.round((s.rightVolume ?? 1) * 100)}%</span>
+        </div>
+      `;
+
+      const seg = document.createElement('div');
+      seg.className = 'split-seg';
+      [
+        { mode: 'left', label: 'Left' },
+        { mode: 'both', label: 'Both' },
+        { mode: 'right', label: 'Right' }
+      ].forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'split-btn';
+        if (s.channelMode === opt.mode) {
+          btn.classList.add(opt.mode === 'left' ? 'active-left' : opt.mode === 'right' ? 'active-right' : 'active-both');
+        }
+        btn.textContent = opt.label;
+        btn.dataset.splitApp = s.key;
+        btn.dataset.splitMode = opt.mode;
+        btn.addEventListener('click', async () => {
+          const r = await apiPost('/api/audio/split', {
+            key: s.key,
+            pid: s.processId,
+            processName: s.processName,
+            mode: opt.mode
+          });
+          if (r?.data) renderAudioSessions(r.data);
+          else loadAudioSessions(true);
+        });
+        seg.appendChild(btn);
+      });
+
+      row.append(info, seg);
+      listHost.appendChild(row);
+    });
+  }
+
   function renderPacketHistory(packets) {
     if (pausedLog) return;
     const host = $('packetLogStream');
@@ -880,6 +980,14 @@ import { createBuds3DStage } from '/buds3d.js';
       else apiPost('/api/connect');
     });
 
+    // Per-App Ear Splitter
+    $('btnRefreshAudio')?.addEventListener('click', () => loadAudioSessions(false));
+    $('btnResetAudioSplit')?.addEventListener('click', async () => {
+      const r = await apiPost('/api/audio/reset', {});
+      if (r?.data) renderAudioSessions(r.data);
+      else loadAudioSessions(true);
+    });
+
     // Protocol Lab
     $('chkPauseLog').addEventListener('change', (e) => { pausedLog = e.target.checked; });
     $('btnClearLog').addEventListener('click', () => {
@@ -906,7 +1014,7 @@ import { createBuds3DStage } from '/buds3d.js';
 
   function renderUpdateStatus(up, fromManual = false) {
     if (!up) return;
-    if ($('drawerVersionTitle')) $('drawerVersionTitle').textContent = `OneMinus + Buds v${up.currentVersion || '1.1.0'}`;
+    if ($('drawerVersionTitle')) $('drawerVersionTitle').textContent = `OneMinus + Buds v${up.currentVersion || '1.2.0'}`;
     if (up.updateAvailable && up.latestVersion) {
       if ($('updateBanner')) {
         $('updateBanner').classList.remove('hidden');
@@ -1001,4 +1109,10 @@ import { createBuds3DStage } from '/buds3d.js';
   wireEvents();
   initLightPhysics();
   connectWebSocket();
+  loadAudioSessions(true);
+  setInterval(() => {
+    if (!document.hidden && !prefs.hidden.includes('splitter') && prefs.uiMode !== 'clean') {
+      loadAudioSessions(true);
+    }
+  }, 5000);
 })();

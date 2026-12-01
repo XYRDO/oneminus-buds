@@ -1,4 +1,4 @@
-# OneMinus + Buds (`v1.1.0`)
+# OneMinus + Buds (`v1.2.0`)
 
 An independent, clean-room **MIT open-source** Windows desktop control studio and Three.js 3D workspace for OPOv1 Bluetooth Classic RFCOMM wireless earbuds — tune ANC, 6-band custom EQ, BassWave, touch gestures, multi-host connections, and live per-bud telemetry directly from Windows without needing your phone.
 
@@ -34,6 +34,8 @@ How this repository stays legally & technically clean:
   - **Noise Control:** Deep, Moderate, Mild, Auto/Smart, Transparency, Off, Hold Cycle rules, and Fit Test.
   - **6-Band EQ & BassWave:** Built-in EQ presets, 3 custom on-bud EQ slots (`62Hz–16kHz`), dynamic BassWave (`-10` to `+10`), Studio Quick Curves, and **Work Scenes**.
   - **Touch Controls & Multi-Host Switching:** Left/Right tap & hold remapping, wear detection, Game Mode, Dual Connection, host switching, and **Find Buds** chime.
+- **Per-App Ear Splitter (Windows WASAPI `IChannelAudioVolume`):**
+  - Route active Windows audio sessions individually to **Left Ear Only (L)**, **Both Stereo (L+R)**, or **Right Ear Only (R)** directly inside `OneMinusBuds.exe` — ideal for listening to Edge YouTube in one ear while playing Chrome, Spotify, or USB mobile audio (`scrcpy` / Phone Link) in the other ear (also simulated interactively in the GitHub Pages demo).
 - **Collapsible Bottom Developer Mode:** Inspect capability bitmaps, raw wear codes, quick diagnostic queries (`0100`–`0112`), safe raw frames, and live TX/RX packets.
 - **Smart Version Upgrade Prompt:** Checks installed Registry/App versions cleanly in `OneMinusBuds-Setup.exe` (including seamless upgrade cleanup of older builds) and via GitHub Releases inside the app & system tray.
 
@@ -47,6 +49,7 @@ How this repository stays legally & technically clean:
 | `Bluetooth/BtRfcommClient.cs` | Manages asynchronous Winsock `AF_BTH` RFCOMM sockets |
 | `Protocol/OpoWire.cs` | `0xAA` start-byte framing, LEB128 lengths, and sliced packet reassembly |
 | `Protocol/OpoCodec.cs` | Builders and parsers for battery, wear, ANC, EQ, BassWave, gestures, devices, and bitmaps |
+| `Audio/PerAppAudioSplitter.cs` | Enumerates Windows WASAPI audio sessions and sets per-app `IChannelAudioVolume` Left / Both / Right routing |
 | `Services/BudsSessionService.cs` | Handshake, read-back verification, WebSocket broadcasting, and `0x03xx` OTA blocking |
 | `Services/UpdateService.cs` | Privacy-safe GitHub Releases version check and verified installer updater |
 | `Desktop/DesktopTrayApp.cs` | Single-instance guard, dynamic localhost port selection, Windows tray controls, and `--uninstall` |

@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using OneMinusBuds.Audio;
 using OneMinusBuds.Desktop;
 using OneMinusBuds.Protocol;
 using OneMinusBuds.Services;
@@ -312,6 +313,21 @@ public static class Program
             return ok ? Results.Ok(new { ok, message = msg }) : Results.BadRequest(new { ok, message = msg });
         });
 
+        // Per-App Windows Core Audio (WASAPI IChannelAudioVolume) Ear Splitter
+        app.MapGet("/api/audio/sessions", () => Results.Json(PerAppAudioSplitter.GetActiveSessions(), jsonOptions));
+
+        app.MapPost("/api/audio/split", (AudioSplitReq req) =>
+        {
+            var (ok, msg, snap) = PerAppAudioSplitter.SetAppChannelMode(req.Key, req.Pid, req.ProcessName, req.Mode);
+            return ok ? Results.Ok(new { ok, message = msg, data = snap }) : Results.BadRequest(new { ok, message = msg, data = snap });
+        });
+
+        app.MapPost("/api/audio/reset", () =>
+        {
+            var (ok, msg, snap) = PerAppAudioSplitter.ResetAllToBoth();
+            return Results.Ok(new { ok, message = msg, data = snap });
+        });
+
         app.MapPost("/api/raw", async (RawReq req) =>
         {
             string cmdClean = (req.Cmd ?? "").Replace("0x", "", StringComparison.OrdinalIgnoreCase).Trim();
@@ -358,4 +374,5 @@ public sealed record FeatureReq(byte Id, bool On);
 public sealed record GestureReq(byte Dev, byte Act, byte Func);
 public sealed record ToggleReq(bool On);
 public sealed record DualConnectReq(string Mac, bool Connect);
+public sealed record AudioSplitReq(string? Key, uint Pid, string? ProcessName, string Mode);
 public sealed record RawReq(string Cmd, string? PayloadHex);

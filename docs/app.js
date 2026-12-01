@@ -2,12 +2,13 @@ import { createBuds3DStage } from './buds3d.js';
 
 (() => {
   const RING_CIRCUMFERENCE = 207.35;
-  const DEFAULT_ORDER = ['stage', 'telemetry', 'anc', 'eq', 'gestures', 'features'];
+  const DEFAULT_ORDER = ['stage', 'telemetry', 'anc', 'eq', 'splitter', 'gestures', 'features'];
   const WIDGET_LABELS = {
     stage: 'Earbuds Live Motion Stage (120fps)',
     telemetry: 'Power & Wear Telemetry',
     anc: 'Noise Control (ANC)',
     eq: 'Audio & Equalizer Studio',
+    splitter: 'Per-App Ear Splitter (L / R)',
     gestures: 'Touch Controls',
     features: 'Features & Dual Connection'
   };
@@ -68,6 +69,7 @@ import { createBuds3DStage } from './buds3d.js';
           ? parsed.order.filter(id => id !== 'lab')
           : [...DEFAULT_ORDER];
         if (!order.includes('stage')) order.unshift('stage');
+        if (!order.includes('splitter')) order.push('splitter');
         const migratedStyle = parsed.animStyle === 'oneplus' ? 'liquid' : (parsed.animStyle || base.animStyle);
         const cursorPref = parsed.customCursor ?? parsed.oneplusCursor ?? true;
         return { ...base, ...parsed, v: 3, customCursor: cursorPref, animStyle: migratedStyle, order };
@@ -217,6 +219,21 @@ import { createBuds3DStage } from './buds3d.js';
     }
   }
 
+  function createDemoAudioState() {
+    return {
+      supported: true,
+      deviceName: 'Headphones (OneMinus + Buds Stereo · Demo)',
+      error: null,
+      sessions: [
+        { key: 'msedge', processId: 4210, processName: 'msedge', displayTitle: 'Microsoft Edge', state: 'Active', channelMode: 'left', leftVolume: 1.0, rightVolume: 0.0, channelCount: 2, sessionCount: 1 },
+        { key: 'chrome', processId: 6188, processName: 'chrome', displayTitle: 'Google Chrome', state: 'Active', channelMode: 'right', leftVolume: 0.0, rightVolume: 1.0, channelCount: 2, sessionCount: 1 },
+        { key: 'spotify', processId: 7940, processName: 'spotify', displayTitle: 'Spotify', state: 'Active', channelMode: 'both', leftVolume: 1.0, rightVolume: 1.0, channelCount: 2, sessionCount: 1 },
+        { key: 'scrcpy', processId: 9120, processName: 'scrcpy', displayTitle: 'scrcpy (Phone Audio)', state: 'Idle', channelMode: 'both', leftVolume: 1.0, rightVolume: 1.0, channelCount: 2, sessionCount: 1 }
+      ]
+    };
+  }
+  let demoAudio = createDemoAudioState();
+
   function createDemoSnapshot() {
     const nowStr = () => new Date().toTimeString().slice(0, 8) + '.000';
     return {
@@ -345,6 +362,26 @@ import { createBuds3DStage } from './buds3d.js';
     const req = body || {};
     let msg = 'Updated (Demo)';
     if (!state) state = createDemoSnapshot();
+
+    if (url === '/api/audio/split') {
+      const target = demoAudio.sessions.find(s => s.key === req.key || s.processName === req.processName);
+      if (target) {
+        target.channelMode = req.mode;
+        target.leftVolume = req.mode === 'right' ? 0.0 : 1.0;
+        target.rightVolume = req.mode === 'left' ? 0.0 : 1.0;
+        msg = `Routed ${target.displayTitle} to ${req.mode === 'left' ? 'Left Ear only' : req.mode === 'right' ? 'Right Ear only' : 'Both Ears (Stereo)'} (Demo).`;
+      }
+      renderAudioSessions(demoAudio);
+      toast(msg, false);
+      return { ok: true, message: msg, data: demoAudio };
+    }
+    if (url === '/api/audio/reset') {
+      demoAudio.sessions.forEach(s => { s.channelMode = 'both'; s.leftVolume = 1.0; s.rightVolume = 1.0; });
+      msg = 'Restored all demo apps to balanced stereo (Both Ears).';
+      renderAudioSessions(demoAudio);
+      toast(msg, false);
+      return { ok: true, message: msg, data: demoAudio };
+    }
 
     if (url === '/api/connect') {
       state.connected = true;
@@ -780,6 +817,98 @@ import { createBuds3DStage } from './buds3d.js';
     });
   }
 
+  async function loadAudioSessions(quiet = true) {
+    renderAudioSessions(demoAudio);
+    if (!quiet) toast('Refreshed demo audio sessions.');
+  }
+
+  function renderAudioSessions(resp) {
+    if (!resp) return;
+    if ($('audioEndpointBadge')) $('audioEndpointBadge').textContent = resp.deviceName || 'Default Output';
+
+    const leftLane = $('earLeftApps');
+    const bothLane = $('earBothApps');
+    const rightLane = $('earRightApps');
+    const listHost = $('audioSessionsList');
+    if (!leftLane || !bothLane || !rightLane || !listHost) return;
+
+    const sessions = resp.sessions || [];
+    const fillLane = (el, items, emptyText) => {
+      el.innerHTML = '';
+      if (items.length === 0) {
+        el.innerHTML = `<span class="micro-note">${escapeHtml(emptyText)}</span>`;
+        return;
+      }
+      items.forEach(s => {
+        const chip = document.createElement('span');
+        chip.className = 'ear-chip';
+        chip.textContent = s.displayTitle;
+        el.appendChild(chip);
+      });
+    };
+
+    fillLane(leftLane, sessions.filter(s => s.channelMode === 'left'), 'None routed Left');
+    fillLane(bothLane, sessions.filter(s => s.channelMode === 'both'), 'None in Stereo');
+    fillLane(rightLane, sessions.filter(s => s.channelMode === 'right'), 'None routed Right');
+
+    listHost.innerHTML = '';
+    if (!resp.supported) {
+      listHost.innerHTML = `<div class="micro-note">${escapeHtml(resp.error || 'Windows audio session mixer unavailable.')}</div>`;
+      return;
+    }
+    if (sessions.length === 0) {
+      listHost.innerHTML = '<div class="micro-note">No active audio apps detected yet. Start playing audio in Edge, Chrome, Spotify, VLC, or scrcpy, then click Refresh Apps.</div>';
+      return;
+    }
+
+    sessions.forEach(s => {
+      const row = document.createElement('div');
+      row.className = 'splitter-row';
+
+      const info = document.createElement('div');
+      info.className = 'splitter-app-info';
+      const stCls = s.state === 'Active' ? 'on' : 'off';
+      info.innerHTML = `
+        <div class="splitter-app-name">${escapeHtml(s.displayTitle)}</div>
+        <div class="splitter-app-meta">
+          <span class="paired-status ${stCls}">${escapeHtml(s.state)}</span>
+          <span class="mono">${escapeHtml(s.processName)} &middot; L:${Math.round((s.leftVolume ?? 1) * 100)}% R:${Math.round((s.rightVolume ?? 1) * 100)}%</span>
+        </div>
+      `;
+
+      const seg = document.createElement('div');
+      seg.className = 'split-seg';
+      [
+        { mode: 'left', label: 'Left' },
+        { mode: 'both', label: 'Both' },
+        { mode: 'right', label: 'Right' }
+      ].forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'split-btn';
+        if (s.channelMode === opt.mode) {
+          btn.classList.add(opt.mode === 'left' ? 'active-left' : opt.mode === 'right' ? 'active-right' : 'active-both');
+        }
+        btn.textContent = opt.label;
+        btn.dataset.splitApp = s.key;
+        btn.dataset.splitMode = opt.mode;
+        btn.addEventListener('click', async () => {
+          const r = await apiPost('/api/audio/split', {
+            key: s.key,
+            pid: s.processId,
+            processName: s.processName,
+            mode: opt.mode
+          });
+          if (r?.data) renderAudioSessions(r.data);
+          else loadAudioSessions(true);
+        });
+        seg.appendChild(btn);
+      });
+
+      row.append(info, seg);
+      listHost.appendChild(row);
+    });
+  }
+
   function renderPacketHistory(packets) {
     if (pausedLog) return;
     const host = $('packetLogStream');
@@ -987,7 +1116,7 @@ import { createBuds3DStage } from './buds3d.js';
     });
 
     $('btnCheckUpdates')?.addEventListener('click', () => {
-      renderUpdateStatus({ currentVersion: '1.1.0', latestVersion: '1.1.0', updateAvailable: false }, true);
+      renderUpdateStatus({ currentVersion: '1.2.0', latestVersion: '1.2.0', updateAvailable: false }, true);
     });
 
     $('btnInstallUpdate')?.addEventListener('click', async () => {
@@ -1059,6 +1188,14 @@ import { createBuds3DStage } from './buds3d.js';
       else apiPost('/api/connect');
     });
 
+    // Per-App Ear Splitter
+    $('btnRefreshAudio')?.addEventListener('click', () => loadAudioSessions(false));
+    $('btnResetAudioSplit')?.addEventListener('click', async () => {
+      const r = await apiPost('/api/audio/reset', {});
+      if (r?.data) renderAudioSessions(r.data);
+      else loadAudioSessions(true);
+    });
+
     // Protocol Lab
     $('chkPauseLog').addEventListener('change', (e) => { pausedLog = e.target.checked; });
     $('btnClearLog').addEventListener('click', () => {
@@ -1085,7 +1222,7 @@ import { createBuds3DStage } from './buds3d.js';
 
   function renderUpdateStatus(up, fromManual = false) {
     if (!up) return;
-    if ($('drawerVersionTitle')) $('drawerVersionTitle').textContent = `OneMinus + Buds v${up.currentVersion || '1.1.0'}`;
+    if ($('drawerVersionTitle')) $('drawerVersionTitle').textContent = `OneMinus + Buds v${up.currentVersion || '1.2.0'}`;
     if (up.updateAvailable && up.latestVersion) {
       if ($('updateBanner')) {
         $('updateBanner').classList.remove('hidden');
@@ -1106,7 +1243,7 @@ import { createBuds3DStage } from './buds3d.js';
 
   function connectWebSocket() {
     renderState(createDemoSnapshot());
-    renderUpdateStatus({ currentVersion: '1.1.0', latestVersion: '1.1.0', updateAvailable: false }, false);
+    renderUpdateStatus({ currentVersion: '1.2.0', latestVersion: '1.2.0', updateAvailable: false }, false);
   }
 
   function escapeHtml(str) {
@@ -1163,4 +1300,10 @@ import { createBuds3DStage } from './buds3d.js';
   wireEvents();
   initLightPhysics();
   connectWebSocket();
+  loadAudioSessions(true);
+  setInterval(() => {
+    if (!document.hidden && !prefs.hidden.includes('splitter') && prefs.uiMode !== 'clean') {
+      loadAudioSessions(true);
+    }
+  }, 5000);
 })();

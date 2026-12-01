@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OneMinus + Buds — Open-Source 3D Studio &amp; Web Demo</title>
+  <title>OneMinus + Buds — Open-Source 3D Studio &amp; Interactive Ear Splitter</title>
   <link rel="stylesheet" href="./styles.css" />
   <script type="importmap">
     {
@@ -31,7 +31,7 @@
         <div>
           <div class="brand-title">
             <span id="deviceNameHeading">OneMinus + Buds</span>
-            <span class="badge-pill" id="modelBadge">v1.1.0</span>
+            <span class="badge-pill" id="modelBadge">v1.2.0</span>
           </div>
           <div class="brand-sub" id="connectionSubtitle">Connecting to local Bluetooth RFCOMM bridge...</div>
         </div>
@@ -67,8 +67,8 @@
     <!-- GitHub Pages Open Source Banner & Windows Installer Download -->
     <section class="demo-banner" id="demoBanner">
       <div class="demo-banner-copy">
-        <span class="badge-soft mono">MIT OPEN SOURCE &middot; LIVE 3D DEMO</span>
-        <span>Interactive 3D Studio &amp; simulated OPOv1 controls. Install on Windows 10/11 for real Bluetooth RFCOMM sync &amp; auto-update alerts.</span>
+        <span class="badge-soft mono">MIT OPEN SOURCE &middot; INTERACTIVE WEB DEMO</span>
+        <span>Static browsers cannot directly access Bluetooth Classic RFCOMM (<code>0x079A</code>) or Windows WASAPI per-app audio. Download the Windows app below for live earbuds &amp; Per-App Ear Splitter control.</span>
       </div>
       <div class="inline-flex">
         <a class="btn btn-primary btn-sm" href="https://github.com/XYRDO/oneminus-buds/releases/latest/download/OneMinusBuds-Setup.exe">
@@ -423,6 +423,43 @@
           <div id="pairedDevicesList" class="paired-list"></div>
         </div>
       </section>
+
+      <!-- Card 6: Per-App Ear Splitter (WASAPI Left / Both / Right) -->
+      <section class="card card-wide" data-widget-id="splitter" draggable="true">
+        <div class="card-head">
+          <div>
+            <h2>Per-App Ear Splitter <span class="badge-soft" id="audioEndpointBadge">Default Output</span></h2>
+            <p class="card-sub">Route separate Windows apps to your Left or Right earbud via WASAPI <code>IChannelAudioVolume</code></p>
+          </div>
+          <div class="card-tools">
+            <button class="btn btn-xs btn-ghost" id="btnRefreshAudio">Refresh Apps</button>
+            <button class="btn btn-xs btn-ghost" id="btnResetAudioSplit">Reset All Stereo</button>
+            <span class="drag-handle" title="Drag to reorder">::</span>
+          </div>
+        </div>
+
+        <div class="splitter-ear-map" id="splitterEarMap">
+          <div class="ear-lane ear-lane-left">
+            <div class="ear-lane-head"><span class="ear-dot left"></span>Left Earbud Only (L)</div>
+            <div class="ear-lane-chips" id="earLeftApps"><span class="micro-note">Shared stereo</span></div>
+          </div>
+          <div class="ear-lane ear-lane-both">
+            <div class="ear-lane-head"><span class="ear-dot both"></span>Balanced Stereo (L+R)</div>
+            <div class="ear-lane-chips" id="earBothApps"><span class="micro-note">Scanning active apps...</span></div>
+          </div>
+          <div class="ear-lane ear-lane-right">
+            <div class="ear-lane-head"><span class="ear-dot right"></span>Right Earbud Only (R)</div>
+            <div class="ear-lane-chips" id="earRightApps"><span class="micro-note">Shared stereo</span></div>
+          </div>
+        </div>
+
+        <div id="audioSessionsList" class="splitter-list"></div>
+
+        <div class="splitter-tip">
+          <strong>Split Guide:</strong>
+          For two YouTube streams, open Tab 1 in <em>Edge</em> (Left) and Tab 2 in <em>Chrome / Firefox</em> (Right). For Laptop + Mobile simultaneously, forward phone audio over USB (e.g. <code>scrcpy</code>) and route that app to <strong>Right</strong>.
+        </div>
+      </section>
     </main>
 
     <!-- Separate Bottom Developer Mode Section -->
@@ -522,7 +559,7 @@
           <div class="sub-label">Software Updates &amp; Version</div>
           <div class="feature-row">
             <div>
-              <div class="feature-title" id="drawerVersionTitle">OneMinus + Buds v1.1.0</div>
+              <div class="feature-title" id="drawerVersionTitle">OneMinus + Buds v1.2.0</div>
               <div class="feature-desc" id="drawerUpdateText">Checks GitHub Releases cleanly (zero telemetry)</div>
             </div>
             <button class="btn btn-xs btn-primary" id="btnCheckUpdates">Check</button>

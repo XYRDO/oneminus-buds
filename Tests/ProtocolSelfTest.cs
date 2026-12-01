@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OneMinusBuds.Audio;
 using OneMinusBuds.Protocol;
 
 namespace OneMinusBuds.Tests;
@@ -27,7 +28,8 @@ public static class ProtocolSelfTest
             ("Encode & Reassemble Sliced Long Message", TestSliceReassembly),
             ("Encode & Decode Custom EQ Round-trip", TestCustomEqRoundTrip),
             ("Answer 0x0500 Time Sync Request", TestTimeSyncReply),
-            ("Guardrail Blocks OTA 0x03xx Command", TestOtaGuardrail)
+            ("Guardrail Blocks OTA 0x03xx Command", TestOtaGuardrail),
+            ("WASAPI Audio Splitter Session Enumeration", TestAudioSplitterEnumerate)
         };
 
         int passed = 0;
@@ -207,6 +209,14 @@ public static class ProtocolSelfTest
     {
         ushort otaCmd = 0x0302;
         Assert((otaCmd & 0xFF00) == 0x0300, "OTA command detected");
+    }
+
+    private static void TestAudioSplitterEnumerate()
+    {
+        var resp = PerAppAudioSplitter.GetActiveSessions();
+        Assert(resp != null && resp.Sessions != null, "Audio splitter returns valid response object");
+        var bad = PerAppAudioSplitter.SetAppChannelMode("test", 0, "test", "invalid_channel");
+        Assert(!bad.Ok, "Rejects invalid channel mode");
     }
 
     private static OpoMessage FeedSingle(string dashHex)

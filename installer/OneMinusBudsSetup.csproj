@@ -9,9 +9,9 @@
     <Product>OneMinus + Buds Setup</Product>
     <AssemblyTitle>OneMinus + Buds Installer</AssemblyTitle>
     <Description>Clean offline open-source Windows installer for OneMinus + Buds</Description>
-    <Version>1.1.0</Version>
-    <AssemblyVersion>1.1.0.0</AssemblyVersion>
-    <FileVersion>1.1.0.0</FileVersion>
+    <Version>1.2.0</Version>
+    <AssemblyVersion>1.2.0.0</AssemblyVersion>
+    <FileVersion>1.2.0.0</FileVersion>
     <ApplicationIcon>..\Assets\app.ico</ApplicationIcon>
     <Deterministic>true</Deterministic>
     <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)'))=/setup</PathMap>
