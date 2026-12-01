@@ -1,0 +1,20 @@
+# Build artifacts
+bin/
+obj/
+publish/
+installer/stage/
+installer/out/
+installer/payload.zip
+*.pdb
+*.exe
+*.dll
+*.nupkg
+
+# IDE / OS temporary files
+.vs/
+.vscode/
+*.user
+*.suo
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>OneMinusBuds-Setup</AssemblyName>
+    <Product>OneMinus + Buds Setup</Product>
+    <AssemblyTitle>OneMinus + Buds Installer</AssemblyTitle>
+    <Description>Clean offline open-source Windows installer for OneMinus + Buds</Description>
+    <Version>1.1.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
+    <ApplicationIcon>..\Assets\app.ico</ApplicationIcon>
+    <Deterministic>true</Deterministic>
+    <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)'))=/setup</PathMap>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="payload.zip" LogicalName="OneMinusBuds.payload.zip" />
+    <EmbeddedResource Include="..\Assets\app.ico" LogicalName="OneMinusBuds.app.ico" />
+  </ItemGroup>
+</Project>
