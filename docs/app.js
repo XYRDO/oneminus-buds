@@ -1,8 +1,8 @@
-import { createBuds3DStage } from './buds3d.js';
+import { createBuds3DStage } from './buds3d.js?v=1.2.1';
 
 (() => {
   const RING_CIRCUMFERENCE = 207.35;
-  const DEFAULT_ORDER = ['stage', 'telemetry', 'anc', 'eq', 'splitter', 'gestures', 'features'];
+  const DEFAULT_ORDER = ['stage', 'telemetry', 'anc', 'splitter', 'eq', 'gestures', 'features'];
   const WIDGET_LABELS = {
     stage: 'Earbuds Live Motion Stage (120fps)',
     telemetry: 'Power & Wear Telemetry',
@@ -42,7 +42,7 @@ import { createBuds3DStage } from './buds3d.js';
 
   function defaultPrefs() {
     return {
-      v: 3,
+      v: 4,
       theme: 'crimson',
       colorMode: 'dark',
       uiMode: 'full',
@@ -68,11 +68,20 @@ import { createBuds3DStage } from './buds3d.js';
         let order = Array.isArray(parsed.order)
           ? parsed.order.filter(id => id !== 'lab')
           : [...DEFAULT_ORDER];
+        let hidden = Array.isArray(parsed.hidden) ? [...parsed.hidden] : [];
         if (!order.includes('stage')) order.unshift('stage');
-        if (!order.includes('splitter')) order.push('splitter');
+        if ((parsed.v || 0) < 4) {
+          hidden = hidden.filter(id => id !== 'splitter');
+          order = order.filter(id => id !== 'splitter');
+          const ancIdx = order.indexOf('anc');
+          order.splice(ancIdx >= 0 ? ancIdx + 1 : 2, 0, 'splitter');
+        } else if (!order.includes('splitter')) {
+          const ancIdx = order.indexOf('anc');
+          order.splice(ancIdx >= 0 ? ancIdx + 1 : 2, 0, 'splitter');
+        }
         const migratedStyle = parsed.animStyle === 'oneplus' ? 'liquid' : (parsed.animStyle || base.animStyle);
         const cursorPref = parsed.customCursor ?? parsed.oneplusCursor ?? true;
-        return { ...base, ...parsed, v: 3, customCursor: cursorPref, animStyle: migratedStyle, order };
+        return { ...base, ...parsed, v: 4, customCursor: cursorPref, animStyle: migratedStyle, order, hidden };
       }
     } catch { }
     return base;
@@ -1189,6 +1198,20 @@ import { createBuds3DStage } from './buds3d.js';
     });
 
     // Per-App Ear Splitter
+    $('btnJumpSplitter')?.addEventListener('click', () => {
+      if (prefs.hidden.includes('splitter')) {
+        prefs.hidden = prefs.hidden.filter(x => x !== 'splitter');
+        savePrefs();
+        applyVisualPrefs();
+      }
+      const card = document.querySelector('.card[data-widget-id="splitter"]');
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.add('card-flash');
+        setTimeout(() => card.classList.remove('card-flash'), 1200);
+      }
+      loadAudioSessions(false);
+    });
     $('btnRefreshAudio')?.addEventListener('click', () => loadAudioSessions(false));
     $('btnResetAudioSplit')?.addEventListener('click', async () => {
       const r = await apiPost('/api/audio/reset', {});
@@ -1222,7 +1245,7 @@ import { createBuds3DStage } from './buds3d.js';
 
   function renderUpdateStatus(up, fromManual = false) {
     if (!up) return;
-    if ($('drawerVersionTitle')) $('drawerVersionTitle').textContent = `OneMinus + Buds v${up.currentVersion || '1.2.0'}`;
+    if ($('drawerVersionTitle')) $('drawerVersionTitle').textContent = `OneMinus + Buds v${up.currentVersion || '1.2.1'}`;
     if (up.updateAvailable && up.latestVersion) {
       if ($('updateBanner')) {
         $('updateBanner').classList.remove('hidden');
@@ -1243,7 +1266,7 @@ import { createBuds3DStage } from './buds3d.js';
 
   function connectWebSocket() {
     renderState(createDemoSnapshot());
-    renderUpdateStatus({ currentVersion: '1.2.0', latestVersion: '1.2.0', updateAvailable: false }, false);
+    renderUpdateStatus({ currentVersion: '1.2.1', latestVersion: '1.2.1', updateAvailable: false }, false);
   }
 
   function escapeHtml(str) {
@@ -1302,7 +1325,7 @@ import { createBuds3DStage } from './buds3d.js';
   connectWebSocket();
   loadAudioSessions(true);
   setInterval(() => {
-    if (!document.hidden && !prefs.hidden.includes('splitter') && prefs.uiMode !== 'clean') {
+    if (!document.hidden && !prefs.hidden.includes('splitter')) {
       loadAudioSessions(true);
     }
   }, 5000);

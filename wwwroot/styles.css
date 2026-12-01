@@ -983,6 +983,10 @@ html[data-color-mode="dark"] .fps-pill { color: #6ee7b7; }
   color: var(--muted);
   line-height: 1.45;
 }
+.card.card-flash {
+  box-shadow: 0 0 0 2px var(--accent), 0 18px 46px -14px var(--accent-soft);
+  transition: box-shadow 0.25s ease;
+}
 
 /* Clean UI Mode: Zen Apple Minimalism while preserving quick access & Full Studio recovery */
 html[data-ui-mode="clean"] .profiles-bar,
@@ -994,13 +998,13 @@ html[data-ui-mode="clean"] #stageStyleSelect,
 html[data-ui-mode="clean"] #stageSpeedSelect,
 html[data-ui-mode="clean"] #stageFpsBadge,
 html[data-ui-mode="clean"] .link-tether,
-html[data-ui-mode="clean"] .card[data-widget-id="splitter"],
 html[data-ui-mode="clean"] .card[data-widget-id="gestures"],
 html[data-ui-mode="clean"] .card[data-widget-id="features"] {
   display: none !important;
 }
 
-html[data-ui-mode="clean"] .card[data-widget-id="eq"] {
+html[data-ui-mode="clean"] .card[data-widget-id="eq"],
+html[data-ui-mode="clean"] .card[data-widget-id="splitter"] {
   grid-column: 1 / -1;
 }
 

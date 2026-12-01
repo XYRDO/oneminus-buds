@@ -27,7 +27,7 @@ internal sealed record InstallOptions(
 internal static class Program
 {
     public const string AppName = "OneMinus + Buds";
-    public const string AppVersion = "1.2.0";
+    public const string AppVersion = "1.2.1";
     private const string RegSubKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\OneMinusBuds";
     private const string LegacyRegSubKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\NordBudsStudio";
 
@@ -134,6 +134,15 @@ internal static class Program
         CleanupLegacyInstall(targetDir);
 
         Directory.CreateDirectory(targetDir);
+
+        // Remove stale loose assemblies from older non-single-file versions
+        foreach (string pattern in new[] { "*.dll", "*.pdb", "*.deps.json", "*.runtimeconfig.json" })
+        {
+            foreach (string stale in Directory.GetFiles(targetDir, pattern, SearchOption.TopDirectoryOnly))
+            {
+                try { File.Delete(stale); } catch { }
+            }
+        }
 
         onProgress(10, "Extracting OneMinus + Buds v" + AppVersion + " components...");
         using Stream? resStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("OneMinusBuds.payload.zip")

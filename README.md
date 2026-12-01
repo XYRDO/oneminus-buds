@@ -1,4 +1,4 @@
-# OneMinus + Buds (`v1.2.0`)
+# OneMinus + Buds (`v1.2.1`)
 
 An independent, clean-room **MIT open-source** Windows desktop control studio and Three.js 3D workspace for OPOv1 Bluetooth Classic RFCOMM wireless earbuds — tune ANC, 6-band custom EQ, BassWave, touch gestures, multi-host connections, and live per-bud telemetry directly from Windows without needing your phone.
 

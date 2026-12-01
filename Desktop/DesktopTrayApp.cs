@@ -130,6 +130,7 @@ public static class DesktopTrayApp
 
     public static void LaunchDashboardWindow(string url)
     {
+        string targetUrl = url.Contains('?') ? url : $"{url.TrimEnd('/')}/?v={UpdateService.CurrentAppVersion}";
         try
         {
             string? edgeExe = FindEdgeExecutable();
@@ -138,17 +139,17 @@ public static class DesktopTrayApp
                 Process.Start(new ProcessStartInfo
                 {
                     FileName = edgeExe,
-                    Arguments = $"--app=\"{url}\" --window-size=1380,920",
+                    Arguments = $"--app=\"{targetUrl}\" --window-size=1380,920",
                     UseShellExecute = false
                 });
                 return;
             }
 
-            Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
+            Process.Start(new ProcessStartInfo { FileName = targetUrl, UseShellExecute = true });
         }
         catch
         {
-            try { Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true }); } catch { }
+            try { Process.Start(new ProcessStartInfo { FileName = targetUrl, UseShellExecute = true }); } catch { }
         }
     }
 

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OneMinus + Buds — Open-Source Control Studio</title>
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=1.2.1" />
   <script type="importmap">
     {
       "imports": {
@@ -31,7 +31,7 @@
         <div>
           <div class="brand-title">
             <span id="deviceNameHeading">OneMinus + Buds</span>
-            <span class="badge-pill" id="modelBadge">v1.2.0</span>
+            <span class="badge-pill" id="modelBadge">v1.2.1</span>
           </div>
           <div class="brand-sub" id="connectionSubtitle">Connecting to local Bluetooth RFCOMM bridge...</div>
         </div>
@@ -43,6 +43,9 @@
           <span id="connPillText">Connecting</span>
         </div>
 
+        <button class="btn btn-ghost btn-sm" id="btnJumpSplitter" title="Jump to Per-App Ear Splitter (Left / Right audio)">
+          Ear Splitter
+        </button>
         <button class="btn btn-ghost btn-sm" id="btnCleanUi" title="Toggle minimalist Clean UI">
           Clean UI
         </button>
@@ -543,7 +546,7 @@
           <div class="sub-label">Software Updates &amp; Version</div>
           <div class="feature-row">
             <div>
-              <div class="feature-title" id="drawerVersionTitle">OneMinus + Buds v1.2.0</div>
+              <div class="feature-title" id="drawerVersionTitle">OneMinus + Buds v1.2.1</div>
               <div class="feature-desc" id="drawerUpdateText">Checks GitHub Releases cleanly (zero telemetry)</div>
             </div>
             <button class="btn btn-xs btn-primary" id="btnCheckUpdates">Check</button>
@@ -604,6 +607,6 @@
   <!-- Toast Stack -->
   <div id="toastStack" class="toast-stack"></div>
 
-  <script type="module" src="/app.js"></script>
+  <script type="module" src="/app.js?v=1.2.1"></script>
 </body>
 </html>
